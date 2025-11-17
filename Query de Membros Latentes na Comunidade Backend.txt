@@ -1,0 +1,15 @@
+// 1. Encontrar o Tópico de interesse da comunidade (Ex: Neo4j)
+MATCH (t:Topic {name: 'Neo4j'})
+// 2. Encontrar posts sobre esse tópico
+MATCH (t)<-[:RELATED_TO]-(p:Post)
+// 3. Encontrar usuários que GOSTAM ou COMENTAM nesses posts
+MATCH (u:User)-[i:LIKES|COMMENTS_ON]->(p)
+// 4. Filtrar: Excluir usuários que JÁ SÃO membros da comunidade 'Desenvolvimento Backend'
+WHERE NOT EXISTS {
+    MATCH (u)-[:MEMBER_OF]->(:Community {communityId: 'c01'})
+}
+// 5. Contar a força da interação
+WITH u.name AS PotentialMember, COUNT(i) AS InteractionCount
+// 6. Retornar quem interagiu
+RETURN PotentialMember, InteractionCount
+ORDER BY InteractionCount DESC

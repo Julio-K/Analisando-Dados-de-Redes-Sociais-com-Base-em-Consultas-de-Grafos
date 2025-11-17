@@ -1,0 +1,109 @@
+
+// 1. CONSTRAINTS E INDEXES
+CREATE CONSTRAINT IF NOT EXISTS FOR (u:User) REQUIRE u.userId IS UNIQUE;
+CREATE CONSTRAINT IF NOT EXISTS FOR (p:Post) REQUIRE p.postId IS UNIQUE;
+CREATE CONSTRAINT IF NOT EXISTS FOR (t:Topic) REQUIRE t.name IS UNIQUE;
+CREATE CONSTRAINT IF NOT EXISTS FOR (c:Community) REQUIRE c.communityId IS UNIQUE;
+CREATE CONSTRAINT IF NOT EXISTS FOR (e:Evento) REQUIRE e.eventoId IS UNIQUE;
+CREATE CONSTRAINT IF NOT EXISTS FOR (a:Ano) REQUIRE a.valor IS UNIQUE;
+
+CREATE INDEX IF NOT EXISTS FOR (m:Mes) ON (m.valor);
+CREATE INDEX IF NOT EXISTS FOR (d:Dia) ON (d.valor);
+
+// 2. CRIAÇÃO DE NÓS BASE: USUÁRIOS, TÓPICOS E COMUNIDADES
+// Usuários
+CREATE (:User {userId: 'carlos_graph', name: 'Carlos Grafos', joinedDate: date('2025-10-01'), age: 28, location: 'Sao Paulo'});
+CREATE (:User {userId: 'ana_data', name: 'Ana Data', joinedDate: date('2024-03-15'), age: 35, location: 'Rio de Janeiro'});
+CREATE (:User {userId: 'pedro_cypher', name: 'Pedro Cypher', joinedDate: date('2023-01-20'), age: 42, location: 'Belo Horizonte'});
+CREATE (:User {userId: 'lia_dev', name: 'Lia Dev', joinedDate: date('2025-05-10'), age: 24, location: 'Porto Alegre'});
+CREATE (:User {userId: 'marina_ux', name: 'Marina UX', joinedDate: date('2024-11-01'), age: 31, location: 'Curitiba'});
+
+// Tópicos
+CREATE (:Topic {name: 'Neo4j', category: 'Database'});
+CREATE (:Topic {name: 'Cypher', category: 'Language'});
+CREATE (:Topic {name: 'GraphTheory', category: 'Science'});
+CREATE (:Topic {name: 'MachineLearning', category: 'AI'});
+CREATE (:Topic {name: 'UXDesign', category: 'Design'});
+
+// Comunidades
+CREATE (:Community {communityId: 'c01', name: 'Desenvolvimento Backend'});
+CREATE (:Community {communityId: 'c02', name: 'Analistas de Dados'});
+CREATE (:Community {communityId: 'c03', name: 'Comunidade UX/UI'});
+
+// 3. RELACIONAMENTOS INICIAIS (SEGUE, MEMBRO_DE)
+
+MATCH (u1:User {userId: 'carlos_graph'}), (c1:Community {communityId: 'c01'})
+CREATE (u1)-[:MEMBER_OF {joinedDate: date('2025-10-01')}]->(c1);
+
+MATCH (u2:User {userId: 'ana_data'}), (c2:Community {communityId: 'c02'})
+CREATE (u2)-[:MEMBER_OF {joinedDate: date('2024-03-15')}]->(c2);
+
+MATCH (u3:User {userId: 'pedro_cypher'}), (c1:Community {communityId: 'c01'})
+CREATE (u3)-[:MEMBER_OF {joinedDate: date('2023-01-20')}]->(c1);
+
+MATCH (u5:User {userId: 'marina_ux'}), (c3:Community {communityId: 'c03'})
+CREATE (u5)-[:MEMBER_OF {joinedDate: date('2024-11-01')}]->(c3);
+
+MATCH (u1:User {userId: 'carlos_graph'}), (u2:User {userId: 'ana_data'})
+CREATE (u1)-[:SEGUE {sinceDate: date('2025-11-10')}]->(u2); 
+
+MATCH (u3:User {userId: 'pedro_cypher'}), (u1:User {userId: 'carlos_graph'})
+CREATE (u3)-[:SEGUE {sinceDate: date('2024-05-01')}]->(u1); 
+
+MATCH (u4:User {userId: 'lia_dev'}), (u3:User {userId: 'pedro_cypher'})
+CREATE (u4)-[:SEGUE {sinceDate: date('2025-06-01')}]->(u3);
+
+// 4. CRIAÇÃO DE POSTS, INTERAÇÕES E TEMPO (MERGE HIERÁRQUICO)
+
+// POST 1
+WITH 'carlos_graph' AS userId, 'p001' AS postId, 'Neo4j e Cypher são essenciais para análise de rede social.' AS content, datetime('2025-11-15T14:30:00.000-03:00') AS dataHora, 'Neo4j' AS topicName
+MATCH (u:User {userId: userId})
+CREATE (p:Post {postId: postId, content: content, timestamp: dataHora.epochMillis})
+CREATE (u)-[:CREATES]->(p)
+WITH p, topicName, dataHora, 
+    CASE dataHora.month WHEN 1 THEN 'Janeiro' WHEN 2 THEN 'Fevereiro' WHEN 3 THEN 'Março' WHEN 4 THEN 'Abril' WHEN 5 THEN 'Maio' WHEN 6 THEN 'Junho' WHEN 7 THEN 'Julho' WHEN 8 THEN 'Agosto' WHEN 9 THEN 'Setembro' WHEN 10 THEN 'Outubro' WHEN 11 THEN 'Novembro' WHEN 12 THEN 'Dezembro' END AS monthNameCalculado
+MERGE (a:Ano {valor: dataHora.year})
+MERGE (a)-[:TEM_MES]->(m:Mes {valor: dataHora.month, nome: monthNameCalculado})
+MERGE (m)-[:TEM_DIA]->(d:Dia {valor: dataHora.day})
+MERGE (p)-[:OCORRE_EM]->(d)
+WITH p, topicName
+MATCH (t:Topic {name: topicName})
+CREATE (p)-[:RELATED_TO]->(t);
+
+// POST 2
+WITH 'ana_data' AS userId, 'p002' AS postId, 'Análise de dados: qual a melhor métrica para engajamento?' AS content, datetime('2025-11-16T10:00:00.000-03:00') AS dataHora, 'MachineLearning' AS topicName
+MATCH (u:User {userId: userId})
+CREATE (p:Post {postId: postId, content: content, timestamp: dataHora.epochMillis})
+CREATE (u)-[:CREATES]->(p)
+WITH p, topicName, dataHora, 
+    CASE dataHora.month WHEN 1 THEN 'Janeiro' WHEN 2 THEN 'Fevereiro' WHEN 3 THEN 'Março' WHEN 4 THEN 'Abril' WHEN 5 THEN 'Maio' WHEN 6 THEN 'Junho' WHEN 7 THEN 'Julho' WHEN 8 THEN 'Agosto' WHEN 9 THEN 'Setembro' WHEN 10 THEN 'Outubro' WHEN 11 THEN 'Novembro' WHEN 12 THEN 'Dezembro' END AS monthNameCalculado
+MERGE (a:Ano {valor: dataHora.year})
+MERGE (a)-[:TEM_MES]->(m:Mes {valor: dataHora.month, nome: monthNameCalculado})
+MERGE (m)-[:TEM_DIA]->(d:Dia {valor: dataHora.day}) 
+MERGE (p)-[:OCORRE_EM]->(d)
+WITH p, topicName
+MATCH (t:Topic {name: topicName})
+CREATE (p)-[:RELATED_TO]->(t);
+
+// INTERAÇÕES
+// Pedro GOSTA do Post 1 do Carlos (15/11)
+MATCH (u:User {userId: 'pedro_cypher'}), (p:Post {postId: 'p001'})
+CREATE (u)-[:LIKES {timestamp: datetime('2025-11-15T15:00:00.000-03:00').epochMillis}]->(p);
+// Carlos GOSTA do Post 2 da Ana (16/11)
+MATCH (u:User {userId: 'carlos_graph'}), (p:Post {postId: 'p002'})
+CREATE (u)-[:LIKES {timestamp: datetime('2025-11-16T11:00:00.000-03:00').epochMillis}]->(p);
+// Pedro COMENTA no Post 2 da Ana (16/11)
+MATCH (u:User {userId: 'pedro_cypher'}), (p:Post {postId: 'p002'})
+CREATE (u)-[:COMMENTS_ON {timestamp: datetime('2025-11-16T11:30:00.000-03:00').epochMillis, text: 'PageRank é uma ótima métrica para relevância social!'}]->(p);
+
+// EVENTO 1: Login de Ana (Data: 2025-11-16 - Hoje)
+WITH 'ana_data' AS userId, 'login' AS tipoEvento, datetime('2025-11-16T09:00:00.000-03:00') AS dataHora
+MATCH (u:User {userId: userId})
+CREATE (e:Evento {eventoId: 'e001', tipo: tipoEvento, timestamp: dataHora.epochMillis})
+CREATE (u)-[:REALIZA]->(e)
+WITH e, dataHora,
+    CASE dataHora.month WHEN 1 THEN 'Janeiro' WHEN 2 THEN 'Fevereiro' WHEN 3 THEN 'Março' WHEN 4 THEN 'Abril' WHEN 5 THEN 'Maio' WHEN 6 THEN 'Junho' WHEN 7 THEN 'Julho' WHEN 8 THEN 'Agosto' WHEN 9 THEN 'Setembro' WHEN 10 THEN 'Outubro' WHEN 11 THEN 'Novembro' WHEN 12 THEN 'Dezembro' END AS monthNameCalculado
+MERGE (a:Ano {valor: dataHora.year})
+MERGE (a)-[:TEM_MES]->(m:Mes {valor: dataHora.month, nome: monthNameCalculado})
+MERGE (m)-[:TEM_DIA]->(d:Dia {valor: dataHora.day})
+MERGE (e)-[:OCORRE_EM]->(d);

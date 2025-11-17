@@ -1,0 +1,13 @@
+MATCH (t:Topic)<-[:RELATED_TO]-(p:Post)
+// Contar o total de posts e o total de Likes para cada Tópico
+OPTIONAL MATCH (p)<-[l:LIKES]-(:User)
+WITH t.name AS Topic, 
+     COUNT(DISTINCT p) AS TotalPosts, 
+     COUNT(l) AS TotalLikes
+// Filtrar Tópicos que realmente têm posts
+WHERE TotalPosts > 0
+RETURN Topic, 
+       TotalPosts,
+       TotalLikes,
+       toFloat(TotalLikes) / TotalPosts AS AverageLikesPerPost
+ORDER BY AverageLikesPerPost DESC

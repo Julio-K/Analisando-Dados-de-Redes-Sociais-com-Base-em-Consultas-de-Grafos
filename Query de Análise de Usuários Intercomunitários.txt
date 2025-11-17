@@ -1,0 +1,6 @@
+MATCH (u:User)-[:MEMBER_OF]->(c1:Community)
+MATCH (u)-[:MEMBER_OF]->(c2:Community)
+WHERE id(c1) < id(c2)
+RETURN u.name AS UsuarioPonte, 
+       c1.name AS Comunidade1, 
+       c2.name AS Comunidade2

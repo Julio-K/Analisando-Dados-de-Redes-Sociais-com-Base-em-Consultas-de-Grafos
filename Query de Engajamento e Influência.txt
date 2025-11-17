@@ -1,0 +1,16 @@
+MATCH (u:User)-[:CREATES]->(p:Post)
+// Contar o engajamento (Likes e Comentários) que os posts recebem.
+OPTIONAL MATCH (p)<-[:LIKES|COMMENTS_ON]-(e:User)
+WITH u, COUNT(DISTINCT e) AS EngagementCount
+
+// Contar os seguidores de cada usuário
+MATCH (f:User)-[:SEGUE]->(u)
+WITH u.name AS Influencer, 
+     COUNT(DISTINCT f) AS FollowerCount, 
+     EngagementCount
+
+// Calcular o Score de Influência (Soma ponderada: 50% Seguidores + 50% Engajamento)
+RETURN Influencer, FollowerCount, EngagementCount, 
+       (FollowerCount * 0.5 + EngagementCount * 0.5) AS InfluenceScore
+ORDER BY InfluenceScore DESC
+LIMIT 5
